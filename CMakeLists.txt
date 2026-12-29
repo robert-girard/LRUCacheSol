@@ -1,0 +1,36 @@
+cmake_minimum_required(VERSION 3.22)
+project(LRUCache VERSION 0.1.0 LANGUAGES CXX)
+
+option(LRU_CACHE_BUILD_TESTS "Build unit tests" ${PROJECT_IS_TOP_LEVEL})
+option(LRU_CACHE_BUILD_BENCHMARKS "Build benchmarks" OFF)
+option(LRU_CACHE_ENABLE_SANITIZERS "Enable address and undefined behavior sanitizers" OFF)
+option(LRU_CACHE_ENABLE_CLANG_TIDY "Run clang-tidy during builds" OFF)
+
+add_library(lru_cache INTERFACE)
+add_library(LRUCache::lru_cache ALIAS lru_cache)
+target_include_directories(lru_cache INTERFACE "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+target_compile_features(lru_cache INTERFACE cxx_std_20)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+if(LRU_CACHE_ENABLE_SANITIZERS)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        message(FATAL_ERROR "Sanitizers require GCC or Clang")
+    endif()
+    target_compile_options(lru_cache INTERFACE -fsanitize=address,undefined -fno-omit-frame-pointer)
+    target_link_options(lru_cache INTERFACE -fsanitize=address,undefined)
+endif()
+
+if(LRU_CACHE_ENABLE_CLANG_TIDY)
+    find_program(CLANG_TIDY_EXECUTABLE NAMES clang-tidy REQUIRED)
+    set(CMAKE_CXX_CLANG_TIDY "${CLANG_TIDY_EXECUTABLE}")
+endif()
+
+include(FetchContent)
+if(LRU_CACHE_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
+
+if(LRU_CACHE_BUILD_BENCHMARKS)
+    add_subdirectory(benchmarks)
+endif()
